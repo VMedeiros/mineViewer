@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Modelo 3D de Mina — Visualizador Avançado</title>
+
+    <!-- Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #0f172a;
+        --panel-2: #0d1426;
+        --muted: #94a3b8cc;
+        --text: #e5ecff;
+        --accent: #60a5fa;
+        --accent-2: #22d3ee;
+        --radius: 16px;
+        --shadow: 0 10px 30px rgba(2, 8, 23, 0.45);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      .app {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        min-height: 100vh;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        backdrop-filter: saturate(120%) blur(8px);
+        background: rgba(11, 18, 32, 0.9);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        max-width: 98%;
+        margin: 0 auto;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-weight: 700;
+      }
+      .brand .logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      }
+      .brand small {
+        display: block;
+        font-weight: 600;
+        color: var(--muted);
+        margin-top: -2px;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 1rem;
+        max-width: 99%;
+        width: 100%;
+        margin: 1rem auto;
+        padding: 0 1rem;
+      }
+      .panel {
+        background: linear-gradient(180deg, var(--panel), var(--panel-2));
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1rem;
+      }
+      .section {
+        padding: 1rem;
+        border-radius: 12px;
+        background: rgba(148, 163, 184, 0.05);
+        border: 1px dashed rgba(148, 163, 184, 0.12);
+      }
+      .section h3 {
+        margin: 0.1rem 0 0.75rem;
+        font-size: 1rem;
+      }
+
+      .viewer {
+        position: relative;
+        overflow: hidden;
+      }
+      .viewer .frame {
+        width: 100%;
+        height: calc(100vh - 200px);
+        border: 0;
+        display: block;
+        border-radius: inherit;
+      }
+      .viewer .overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          800px 400px at 100% 0%,
+          rgba(34, 211, 238, 0.05),
+          transparent 50%
+        );
+      }
+
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: linear-gradient(180deg, #16a34a, #065f46);
+      }
+
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        color: var(--muted);
+        padding: 1rem;
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+      }
+
+      @media (max-width: 1024px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .viewer .frame {
+          height: 60vh;
+        }
+      }
+
+      .fade-in {
+        animation: fade 0.4s ease both;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .iframe-container {
+        position: relative;
+        width: 100%;
+        padding-bottom: 56.25%;
+        height: 0;
+        overflow: hidden;
+      }
+
+      .iframe-container iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="topbar">
+          <div class="brand">
+            <div class="logo" aria-hidden="true"></div>
+            <div>Mine 3D <small>Visualizador Profissional</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside
+          class="sidebar panel fade-in"
+          aria-label="Controles do Visualizador"
+        >
+          <div class="section">
+            <h3>Visão & Navegação</h3>
+            <div
+              style="font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0"
+            >
+              <div><kbd>Arrastar</kbd> Girar</div>
+              <div><kbd>Scroll</kbd> Zoom</div>
+              <div><kbd>Shift</kbd> Pan</div>
+              <div><kbd>R</kbd> Reset</div>
+              <div><kbd>C</kbd> Capturar</div>
+              <div><kbd>F</kbd> Foco</div>
+            </div>
+          </div>
+
+          <div class="section">
+            <h3>Status</h3>
+            <div class="status" id="statusConn">
+              <span class="dot"></span> Conectando ao modelo…
+            </div>
+            <div style="font-size: 0.85rem; color: var(--muted)" id="fps">
+              FPS ~ --
+            </div>
+          </div>
+
+          <div class="section">
+            <h3>Sobre</h3>
+            <p style="font-size: 0.85rem; color: var(--muted)">
+              Projeto de visualização 3D para modelos de mina subterrânea em
+              <strong>Plotly</strong>.
+            </p>
+          </div>
+        </aside>
+
+        <section class="viewer panel fade-in" aria-label="Área do modelo 3D">
+          <!-- PAGINA AQUI VAI SER INTEGRADA COM O MESH.HTML -->
+
+          <div class="iframe-container">
+            <iframe
+              src="https://vmedeiros.github.io/pit/"
+              frameborder="0"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div class="overlay" aria-hidden="true"></div>
+        </section>
+      </main>
+
+      <footer>
+        <span>© Visualizador Mine 3D</span>
+      </footer>
+    </div>
+
+    <script>
+      const frame = document.getElementById("frame");
+      const statusConn = document.getElementById("statusConn");
+      const fpsEl = document.getElementById("fps");
+      let meshReady = false;
+
+      // FPS
+      let frames = 0,
+        last = performance.now();
+      function loop() {
+        frames++;
+        const now = performance.now();
+        if (now - last > 1000) {
+          fpsEl.textContent = `FPS ~ ${frames}`;
+          frames = 0;
+          last = now;
+        }
+        requestAnimationFrame(loop);
+      }
+      loop();
+
+      function send(cmd, extra = {}) {
+        frame.contentWindow?.postMessage({ cmd, ...extra }, "*");
+      }
+
+      // Ping mesh
+      const pingInterval = setInterval(() => send("ping"), 600);
+      window.addEventListener("message", (ev) => {
+        if (!ev.data) return;
+        if (ev.data === "plotly-ready" || ev.data?.type === "mesh-ready") {
+          meshReady = true;
+          clearInterval(pingInterval);
+          statusConn.innerHTML = `<span class="dot"></span> Modelo conectado`;
+        }
+      });
+
+      // Atalhos de teclado
+      window.addEventListener("keydown", (e) => {
+        if (["r", "R"].includes(e.key)) {
+          e.preventDefault();
+          send("reset");
+        }
+        if (["f", "F"].includes(e.key)) {
+          e.preventDefault();
+          send("focus");
+        }
+        if (["c", "C"].includes(e.key)) {
+          e.preventDefault();
+          send("screenshot");
+        }
+        if (e.ctrlKey && (e.key === "+" || e.key === "=")) {
+          e.preventDefault();
+          send("zoom", { amount: 0.9 });
+        }
+        if (e.ctrlKey && e.key === "-") {
+          e.preventDefault();
+          send("zoom", { amount: 1.1 });
+        }
+      });
+
+      // Mouse wheel zoom
+      frame.addEventListener(
+        "wheel",
+        (e) => {
+          if (e.ctrlKey) {
+            e.preventDefault();
+            send("zoom", { amount: e.deltaY > 0 ? 1.05 : 0.95 });
+          }
+        },
+        { passive: false }
+      );
+
+      frame.addEventListener("dblclick", () => send("focus"));
+    </script>
+  </body>
+</html>
